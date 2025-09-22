@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ReadSMART</title>
+  <link rel="manifest" href="manifest.json">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    h1 {
+      color: #2c3e50;
+    }
+    .question {
+      margin-top: 20px;
+      padding: 10px;
+      border: 1px solid #ddd;
+      border-radius: 5px;
+    }
+    button {
+      display: block;
+      margin: 5px 0;
+      padding: 8px;
+      border: none;
+      border-radius: 5px;
+      background: #3498db;
+      color: white;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #2980b9;
+    }
+    .feedback {
+      margin-top: 10px;
+      font-weight: bold;
+    }
+  </style>
+</head>
+<body>
+  <h1>Welcome to ReadSMART 📚</h1>
+  <div id="content">Loading passages...</div>
+
+  <script>
+    async function loadPassages() {
+      try {
+        const res = await fetch('passages.json');
+        const data = await res.json();
+
+        // Show first passage
+        const passage = data.passages[0];
+        const container = document.getElementById('content');
+
+        container.innerHTML = `
+          <h2>${passage.title}</h2>
+          <p>${passage.text}</p>
+        `;
+
+        passage.questions.forEach((q, i) => {
+          const qDiv = document.createElement("div");
+          qDiv.className = "question";
+          qDiv.innerHTML = `<p><b>Q${i+1}:</b> ${q.q}</p>`;
+
+          q.choices.forEach(choice => {
+            const btn = document.createElement("button");
+            btn.innerText = choice;
+            btn.onclick = () => {
+              const feedback = document.createElement("div");
+              feedback.className = "feedback";
+              feedback.innerText = q.explanation[choice];
+              qDiv.appendChild(feedback);
+              btn.disabled = true;
+            };
+            qDiv.appendChild(btn);
+          });
+
+          container.appendChild(qDiv);
+        });
+
+      } catch (err) {
+        document.getElementById('content').innerText = "Error loading passages.";
+      }
+    }
+    loadPassages();
+
+    // Register service worker
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('service-worker.js')
+        .then(() => console.log('Service Worker registered'))
+        .catch(err => console.log('SW registration failed:', err));
+    }
+  </script>
+</body>
+</html>
